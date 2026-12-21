@@ -14,7 +14,7 @@ locals {
 }
 
 resource "aws_s3_object" "frontend_files" {
-  for_each = setsubtract(fileset(var.frontend_dir, "**"), ["config.js"])
+  for_each = setsubtract(fileset(var.frontend_dir, "**"), ["config.js", "config.example.js"])
 
   bucket        = aws_s3_bucket.frontend.id
   key           = each.value

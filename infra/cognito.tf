@@ -42,6 +42,13 @@ resource "aws_cognito_user_pool_domain" "this" {
   user_pool_id = aws_cognito_user_pool.this.id
 }
 
+check "google_oauth_pair" {
+  assert {
+    condition     = (var.google_client_id != "") == (var.google_client_secret != "")
+    error_message = "google_client_id and google_client_secret must either both be set or both be empty."
+  }
+}
+
 resource "aws_cognito_identity_provider" "google" {
   count = local.google_enabled ? 1 : 0
 

@@ -132,7 +132,9 @@ export function createGithubOAuthHandler(deps) {
 
     if (
       typeof state !== "string" ||
+      state.length === 0 ||
       typeof cookieState !== "string" ||
+      cookieState.length === 0 ||
       !safeEqual(cookieState, state)
     ) {
       return errorRedirect("invalid_state");

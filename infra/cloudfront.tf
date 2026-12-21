@@ -51,6 +51,13 @@ resource "aws_cloudfront_response_headers_policy" "security_headers" {
   }
 }
 
+check "custom_domain_pair" {
+  assert {
+    condition     = (var.custom_domain_name != "") == (var.acm_certificate_arn != "")
+    error_message = "custom_domain_name and acm_certificate_arn must either both be set or both be empty."
+  }
+}
+
 resource "aws_cloudfront_distribution" "this" {
   enabled             = true
   is_ipv6_enabled     = true
