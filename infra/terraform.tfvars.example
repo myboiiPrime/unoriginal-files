@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars and fill in any optional overrides.
+# Do NOT commit terraform.tfvars (it is gitignored).
+
+region       = "ap-south-1"
+aws_profile  = "unoriginal-files"
+project_name = "unoriginal-files"
+
+# Optional: override the Cognito Hosted UI domain prefix
+# cognito_domain_prefix = "unoriginal-files-example"
+
+# Optional: receive CloudWatch alarm notifications via email
+# alert_email = "security@example.com"
+
+# Optional: enable Google Sign-In on the Cognito Hosted UI
+# google_client_id     = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
+# google_client_secret = "YOUR_GOOGLE_CLIENT_SECRET"
+
+# Optional: custom domain for CloudFront (requires a pre-existing ACM certificate)
+# custom_domain_name  = "vault.example.com"
+# acm_certificate_arn = "arn:aws:acm:REGION:ACCOUNT_ID:certificate/CERTIFICATE_ID"

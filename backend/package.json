@@ -1,0 +1,22 @@
+{
+  "name": "unoriginal-files-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "audit": "npm audit --audit-level=moderate",
+    "package": "node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "3.1194.0",
+    "@aws-sdk/client-dynamodb": "3.1194.0",
+    "@aws-sdk/client-s3": "3.1194.0",
+    "@aws-sdk/client-ssm": "3.1194.0",
+    "@aws-sdk/lib-dynamodb": "3.1194.0",
+    "@aws-sdk/s3-request-presigner": "3.1194.0"
+  }
+}

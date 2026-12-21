@@ -1,0 +1,93 @@
+import { ApiError, publicApiRequest } from "./api.js";
+import { formatBytes, formatDate, hide, show } from "./dom.js";
+
+const loadingEl = document.getElementById("share-loading");
+const errorEl = document.getElementById("share-error");
+const detailsEl = document.getElementById("share-details");
+const metaFileName = document.getElementById("meta-file-name");
+const metaContentType = document.getElementById("meta-content-type");
+const metaSize = document.getElementById("meta-size");
+const metaExpires = document.getElementById("meta-expires");
+const metaRemaining = document.getElementById("meta-remaining");
+const downloadBtn = document.getElementById("download-btn");
+const downloadStatus = document.getElementById("download-status");
+
+const SHARE_TOKEN_REGEX = /^[A-Za-z0-9_-]{43}$/;
+
+function showError(message) {
+  hide(loadingEl);
+  hide(detailsEl);
+  errorEl.textContent = message;
+  show(errorEl);
+}
+
+function getFriendlyShareError(error) {
+  if (error instanceof ApiError) {
+    if (error.status === 404) {
+      return "This share link was not found. It may have been deleted or typed incorrectly.";
+    }
+    if (error.status === 410) {
+      return "This share link has expired or reached its maximum number of downloads.";
+    }
+    if (error.status === 400) {
+      return "This share link is invalid.";
+    }
+  }
+  return "Could not load the shared file right now. Please try again later.";
+}
+
+async function handleDownload(token) {
+  downloadBtn.disabled = true;
+  downloadStatus.className = "status-text";
+  downloadStatus.textContent = "Preparing your download...";
+
+  try {
+    const data = await publicApiRequest(`/shares/${encodeURIComponent(token)}/download`, {
+      method: "POST"
+    });
+    if (typeof data.downloadsRemaining === "number") {
+      metaRemaining.textContent = String(data.downloadsRemaining);
+    }
+    downloadStatus.className = "status-text status-text-success";
+    downloadStatus.textContent = "Download started.";
+    window.location.assign(data.downloadUrl);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 410)) {
+      showError(getFriendlyShareError(error));
+      return;
+    }
+    downloadStatus.className = "status-text status-text-error";
+    downloadStatus.textContent = error.message || "Download failed.";
+  } finally {
+    downloadBtn.disabled = false;
+  }
+}
+
+async function init() {
+  // Keep hash intact so users can reload the page; never send the token anywhere except the API path.
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const token = params.get("t");
+
+  if (!token || !SHARE_TOKEN_REGEX.test(token)) {
+    showError("This share link is invalid or incomplete.");
+    return;
+  }
+
+  try {
+    const data = await publicApiRequest(`/shares/${encodeURIComponent(token)}`);
+    metaFileName.textContent = data.fileName;
+    metaContentType.textContent = data.contentType;
+    metaSize.textContent = formatBytes(data.size);
+    metaExpires.textContent = formatDate(data.expiresAt);
+    metaRemaining.textContent = String(data.downloadsRemaining);
+
+    hide(loadingEl);
+    show(detailsEl);
+
+    downloadBtn.addEventListener("click", () => handleDownload(token));
+  } catch (error) {
+    showError(getFriendlyShareError(error));
+  }
+}
+
+init();

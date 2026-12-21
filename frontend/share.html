@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Shared File — Secure File Vault</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <img class="brand-icon" src="/favicon.svg" alt="" width="28" height="28">
+        <span>Secure File Vault</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="card share-card">
+      <h1>Shared file</h1>
+      <p class="muted" id="share-loading" role="status" aria-live="polite">Loading file details...</p>
+
+      <div id="share-error" class="banner banner-error" role="alert" hidden></div>
+
+      <div id="share-details" hidden>
+        <dl class="meta-list">
+          <div class="meta-row">
+            <dt>File name</dt>
+            <dd id="meta-file-name"></dd>
+          </div>
+          <div class="meta-row">
+            <dt>Type</dt>
+            <dd id="meta-content-type"></dd>
+          </div>
+          <div class="meta-row">
+            <dt>Size</dt>
+            <dd id="meta-size"></dd>
+          </div>
+          <div class="meta-row">
+            <dt>Expires</dt>
+            <dd id="meta-expires"></dd>
+          </div>
+          <div class="meta-row">
+            <dt>Downloads remaining</dt>
+            <dd id="meta-remaining"></dd>
+          </div>
+        </dl>
+        <div class="share-download-actions">
+          <button type="button" class="btn btn-primary" id="download-btn">Download file</button>
+        </div>
+        <p class="status-text" id="download-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/config.js"></script>
+  <script type="module" src="/js/share.js"></script>
+</body>
+</html>

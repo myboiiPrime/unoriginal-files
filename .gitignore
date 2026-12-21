@@ -1,0 +1,6 @@
+infra/.terraform/
+*.tfstate*
+*.tfvars
+!*.tfvars.example
+backend/dist/
+backend/node_modules/
