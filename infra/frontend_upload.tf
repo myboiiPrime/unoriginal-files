@@ -24,6 +24,15 @@ resource "aws_s3_object" "frontend_files" {
   cache_control = endswith(lower(each.value), ".html") ? "no-cache" : "public, max-age=300"
 }
 
+resource "aws_s3_object" "share_short_route" {
+  bucket        = aws_s3_bucket.frontend.id
+  key           = "s"
+  source        = "${var.frontend_dir}/share.html"
+  etag          = filemd5("${var.frontend_dir}/share.html")
+  content_type  = "text/html; charset=utf-8"
+  cache_control = "no-cache"
+}
+
 resource "aws_s3_object" "config_js" {
   bucket        = aws_s3_bucket.frontend.id
   key           = "config.js"

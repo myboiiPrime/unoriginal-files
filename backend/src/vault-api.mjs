@@ -12,7 +12,7 @@ import { HttpError } from "./lib/errors.mjs";
 import { json, noContent, preflight, parseJsonBody, requireSub } from "./lib/http.mjs";
 import {
   validateFileId,
-  validateToken,
+  validateShareToken,
   sanitizeFileName,
   normalizeContentType,
   validateSize,
@@ -296,7 +296,7 @@ export function createVaultHandler(deps) {
       throw new HttpError(404, "not_found", "File not found.");
     }
 
-    const token = randomToken(32);
+    const token = randomToken(12);
     const tokenHash = sha256Hex(token);
     const shareExpiresAt = Math.min(nowSec + expiresInHours * 3600, item.expiresAt);
 
@@ -321,7 +321,7 @@ export function createVaultHandler(deps) {
       201,
       {
         shareToken: token,
-        shareUrl: `${frontendUrl}/share.html#t=${token}`,
+        shareUrl: `${frontendUrl}/s#${token}`,
         expiresAt: new Date(shareExpiresAt * 1000).toISOString(),
         maxDownloads,
       },
@@ -330,7 +330,7 @@ export function createVaultHandler(deps) {
   }
 
   async function handleGetShare(event) {
-    const token = validateToken(event?.pathParameters?.shareToken, "bad_request");
+    const token = validateShareToken(event?.pathParameters?.shareToken);
     const tokenHash = sha256Hex(token);
     const nowSec = Math.floor(now() / 1000);
 
@@ -356,7 +356,7 @@ export function createVaultHandler(deps) {
   }
 
   async function handleDownloadShare(event) {
-    const token = validateToken(event?.pathParameters?.shareToken, "bad_request");
+    const token = validateShareToken(event?.pathParameters?.shareToken);
     const tokenHash = sha256Hex(token);
     const nowSec = Math.floor(now() / 1000);
 

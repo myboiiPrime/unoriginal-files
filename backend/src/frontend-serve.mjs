@@ -9,6 +9,7 @@ const ALLOWED_ASSETS = Object.freeze(
     ["/index.html", { key: "index.html", contentType: "text/html; charset=utf-8", cacheControl: "no-cache" }],
     ["/callback.html", { key: "callback.html", contentType: "text/html; charset=utf-8", cacheControl: "no-cache" }],
     ["/share.html", { key: "share.html", contentType: "text/html; charset=utf-8", cacheControl: "no-cache" }],
+    ["/s", { key: "share.html", contentType: "text/html; charset=utf-8", cacheControl: "no-cache" }],
     ["/config.js", { key: "config.js", contentType: "text/javascript; charset=utf-8", cacheControl: "no-cache" }],
     ["/favicon.svg", { key: "favicon.svg", contentType: "image/svg+xml", cacheControl: "public, max-age=300" }],
     ["/css/app.css", { key: "css/app.css", contentType: "text/css; charset=utf-8", cacheControl: "public, max-age=300" }],

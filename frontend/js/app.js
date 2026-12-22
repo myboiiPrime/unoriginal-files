@@ -303,7 +303,9 @@ async function handleShareSubmit(event) {
       }
     });
 
-    shareUrlOutput.value = data.shareUrl;
+    shareUrlOutput.value = data.shareToken
+      ? `${window.location.origin}/s#${data.shareToken}`
+      : data.shareUrl;
     shareResultMeta.textContent = `Expires ${formatDate(data.expiresAt)} · Up to ${data.maxDownloads} download(s).`;
     show(shareResult);
     setStatus(shareStatus, "Share link created.", "success");

@@ -10,7 +10,9 @@ const TABLE_NAME = "unoriginal-files-vault";
 const VAULT_BUCKET = "unoriginal-files-vault-123456789012";
 const FILE_ID_1 = "11111111-1111-4111-8111-111111111111";
 const FILE_ID_2 = "22222222-2222-4222-8222-222222222222";
-const SHARE_TOKEN_1 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk012345"; // 43 base64url chars
+const SHARE_TOKEN_COMPACT = "AbCdEfGhIjKlMnOp"; // 16 base64url chars (12 random bytes)
+const SHARE_TOKEN_LEGACY = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk012345"; // 43 base64url chars (32 random bytes)
+const SHARE_TOKEN_1 = SHARE_TOKEN_LEGACY;
 const FIXED_NOW_MS = Date.UTC(2026, 11, 21, 12, 0, 0); // 2026-12-21T12:00:00.000Z
 const FIXED_NOW_SEC = Math.floor(FIXED_NOW_MS / 1000);
 
@@ -234,7 +236,9 @@ function createTestVault(overrides = {}) {
     presign,
     now: () => nowMs,
     randomId: overrides.randomId ?? (() => FILE_ID_1),
-    randomToken: overrides.randomToken ?? (() => SHARE_TOKEN_1),
+    randomToken:
+      overrides.randomToken ??
+      ((bytes = 32) => (bytes === 12 ? SHARE_TOKEN_COMPACT : SHARE_TOKEN_LEGACY)),
   });
 
   return {
@@ -615,8 +619,8 @@ describe("vault-api (C1-C9, C13)", () => {
     );
     assert.equal(createRes.statusCode, 201);
     const created = JSON.parse(createRes.body);
-    assert.match(created.shareToken, /^[A-Za-z0-9_-]{43}$/);
-    assert.equal(created.shareUrl, `${FRONTEND_URL}/share.html#t=${created.shareToken}`);
+    assert.match(created.shareToken, /^[A-Za-z0-9_-]{16}$/);
+    assert.equal(created.shareUrl, `${FRONTEND_URL}/s#${created.shareToken}`);
     assert.equal(created.expiresAt, new Date(fileExpiresAt * 1000).toISOString());
     assert.equal(created.maxDownloads, 2);
 
@@ -690,6 +694,58 @@ describe("vault-api (C1-C9, C13)", () => {
       pathParameters: { shareToken: created.shareToken },
     });
     assert.equal(getExpired.statusCode, 410);
+
+    // Backward compatibility: legacy 43-char share token works for GET and POST download
+    setNowMs(FIXED_NOW_MS);
+    const legacyHash = sha256Hex(SHARE_TOKEN_LEGACY);
+    ddb.store.set(`SHARE#${legacyHash}\0META`, {
+      PK: `SHARE#${legacyHash}`,
+      SK: "META",
+      GSI1PK: `FILE#${FILE_ID_1}`,
+      GSI1SK: `SHARE#${legacyHash}`,
+      entityType: "SHARE",
+      fileId: FILE_ID_1,
+      ownerSub: "user-sub-1",
+      objectKey: activeItem.objectKey,
+      fileName: activeItem.fileName,
+      contentType: activeItem.contentType,
+      size: activeItem.size,
+      maxDownloads: 3,
+      downloadCount: 0,
+      createdAt: new Date(FIXED_NOW_MS).toISOString(),
+      expiresAt: fileExpiresAt,
+    });
+
+    const getLegacy = await handler({
+      routeKey: "GET /shares/{shareToken}",
+      pathParameters: { shareToken: SHARE_TOKEN_LEGACY },
+    });
+    assert.equal(getLegacy.statusCode, 200);
+    assert.equal(JSON.parse(getLegacy.body).downloadsRemaining, 3);
+
+    const dlLegacy = await handler({
+      routeKey: "POST /shares/{shareToken}/download",
+      pathParameters: { shareToken: SHARE_TOKEN_LEGACY },
+    });
+    assert.equal(dlLegacy.statusCode, 200);
+    assert.equal(JSON.parse(dlLegacy.body).downloadsRemaining, 2);
+
+    // Invalid share token lengths (15, 17, 42, 44 chars) -> 400 bad_request
+    for (const badToken of ["a".repeat(15), "a".repeat(17), "a".repeat(42), "a".repeat(44)]) {
+      const badGet = await handler({
+        routeKey: "GET /shares/{shareToken}",
+        pathParameters: { shareToken: badToken },
+      });
+      assert.equal(badGet.statusCode, 400, `Expected 400 for GET badToken length=${badToken.length}`);
+      assert.equal(JSON.parse(badGet.body).error, "bad_request");
+
+      const badDl = await handler({
+        routeKey: "POST /shares/{shareToken}/download",
+        pathParameters: { shareToken: badToken },
+      });
+      assert.equal(badDl.statusCode, 400, `Expected 400 for POST badToken length=${badToken.length}`);
+      assert.equal(JSON.parse(badDl.body).error, "bad_request");
+    }
   });
 
   it("C13: log() redacts sensitive keys and unhandled errors never leak AWS details or secrets", async () => {

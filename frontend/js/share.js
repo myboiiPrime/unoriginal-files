@@ -12,7 +12,20 @@ const metaRemaining = document.getElementById("meta-remaining");
 const downloadBtn = document.getElementById("download-btn");
 const downloadStatus = document.getElementById("download-status");
 
-const SHARE_TOKEN_REGEX = /^[A-Za-z0-9_-]{43}$/;
+const SHARE_TOKEN_REGEX = /^(?:[A-Za-z0-9_-]{16}|[A-Za-z0-9_-]{43})$/;
+
+function extractShareToken(hash) {
+  const raw = String(hash || "").replace(/^#/, "").trim();
+  if (!raw) {
+    return "";
+  }
+  if (SHARE_TOKEN_REGEX.test(raw)) {
+    return raw;
+  }
+  const params = new URLSearchParams(raw);
+  const legacy = params.get("t") || "";
+  return SHARE_TOKEN_REGEX.test(legacy) ? legacy : "";
+}
 
 function showError(message) {
   hide(loadingEl);
@@ -65,10 +78,9 @@ async function handleDownload(token) {
 
 async function init() {
   // Keep hash intact so users can reload the page; never send the token anywhere except the API path.
-  const params = new URLSearchParams(window.location.hash.slice(1));
-  const token = params.get("t");
+  const token = extractShareToken(window.location.hash);
 
-  if (!token || !SHARE_TOKEN_REGEX.test(token)) {
+  if (!token) {
     showError("This share link is invalid or incomplete.");
     return;
   }

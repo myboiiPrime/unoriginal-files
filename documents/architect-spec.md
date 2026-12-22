@@ -98,7 +98,8 @@ Lambdas dispatch on exact `event.routeKey`:
 - **Error shape:** `{ "error": "<code>", "message": "<short safe text>" }` — codes: `400` (`bad_request`, `invalid_code`), `401` (`unauthorized`), `404` (`not_found`), `409` (`not_uploaded`, `size_mismatch`), `410` (`gone`), `413` (`payload_too_large` when decoded body > 8192 bytes), `500` (`internal_error`).
 - **Validation:**
   - `fileId`: UUIDv4 regex `/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/`.
-  - `shareToken` & OAuth `code`: 43-char base64url `/^[A-Za-z0-9_-]{43}$/` (32 random bytes, no padding).
+  - `shareToken`: newly created tokens are 16-char base64url (12 random bytes = 96-bit entropy, `/^[A-Za-z0-9_-]{16}$/`); read/download endpoints accept both 16-char compact tokens and legacy 43-char tokens (`/^(?:[A-Za-z0-9_-]{16}|[A-Za-z0-9_-]{43})$/`).
+  - OAuth `code` / `state`: strictly 43-char base64url `/^[A-Za-z0-9_-]{43}$/` (32 random bytes, no padding).
   - `fileName`: trimmed length `1..180`, no `/`, `\`, control chars (`\u0000-\u001f\u007f`), not `.` or `..`.
   - `contentType`: `/^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/i`, ≤ 100 chars; dangerous active types (`text/html`, `application/xhtml+xml`, `image/svg+xml`, `text/javascript`, `application/javascript`, `application/x-msdownload`, `text/xml`, `application/xml`) are stored as `application/octet-stream`.
   - `size`: integer `1..MAX_UPLOAD_BYTES` (`104857600`, 100 MiB).
@@ -112,7 +113,7 @@ Lambdas dispatch on exact `event.routeKey`:
 - `GET /files` → `200 { files: FileSummary[] }`. Paginates `PK = USER#<sub>`, `begins_with(SK, "FILE#")`, filters `status === "ACTIVE" && expiresAt > nowSec`, sorts `createdAt` desc.
 - `GET /files/{fileId}/download-url` → `200 { downloadUrl, expiresIn: 60 }`. `ACTIVE` & unexpired only; presigns `GetObjectCommand` with `ResponseContentDisposition: attachment; filename="..."; filename*=UTF-8''...` and `ResponseContentType`.
 - `DELETE /files/{fileId}` → `204`. Verifies owner (`404` if missing), `DeleteObject` (ignores `NoSuchKey`), queries `GSI1` (`GSI1PK = FILE#<fileId>`) and deletes file + all associated share items.
-- `POST /files/{fileId}/share` `{ expiresInHours?: 1..168 (24), maxDownloads?: 1..100 (5) }` → `201 { shareToken, shareUrl: "<FRONTEND_URL>/share.html#t=<shareToken>", expiresAt ISO, maxDownloads }`. Expiry capped at `file.expiresAt`.
+- `POST /files/{fileId}/share` `{ expiresInHours?: 1..168 (24), maxDownloads?: 1..100 (5) }` → `201 { shareToken, shareUrl: "<FRONTEND_URL>/s#<shareToken>", expiresAt ISO, maxDownloads }`. Generates 12-byte (16-char base64url) `shareToken`; expiry capped at `file.expiresAt`. Frontend `share.js` (served at both `/s` via S3 key `s` and `/share.html`) parses both `#<token>` and legacy `#t=<token>`.
 - `GET /shares/{shareToken}` → `200 { fileName, contentType, size, expiresAt ISO, downloadsRemaining }`; missing → `404`; expired or `downloadCount >= maxDownloads` → `410 gone`.
 - `POST /shares/{shareToken}/download` → `200 { downloadUrl, expiresIn: 60, downloadsRemaining }`. Atomic `UpdateCommand` (`downloadCount = downloadCount + :one`, condition `attribute_exists(PK) AND downloadCount < maxDownloads AND expiresAt > :now`, `ALL_NEW`). On `ConditionalCheckFailedException`, `GetCommand` distinguishes `404` vs `410`.
 - `GET /auth/github/start` → `302` to GitHub authorize URL (`scope=read:user%20user:email`, `redirect_uri=<API_BASE_URL>/auth/github/callback`, `state`), sets cookie `__Host-gh_state=<state>; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600`, writes `OAUTH_STATE` item (600s TTL).

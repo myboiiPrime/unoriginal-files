@@ -4,7 +4,7 @@ Terraform configuration for deploying the Secure File Vault in **`ap-south-1`** 
 
 ## Notes
 
-- **Frontend Delivery Toggle (`enable_cloudfront`):** Defaults to `false` (CloudFront-free HTTPS fallback serving static assets from the private S3 frontend bucket via API Gateway HTTP API v2 TLS 1.2+ and the signed `frontend-serve` Lambda with identical strict security headers). Once AWS Support unlocks CloudFront, set `enable_cloudfront = true` in `terraform.tfvars` and re-apply to switch back to CloudFront + OAC.
+- **Frontend Delivery Toggle (`enable_cloudfront`):** Defaults to `true` (CloudFront + OAC, with `/s` served directly from S3 key `"s"`). Set `enable_cloudfront = false` in `terraform.tfvars` to use the API Gateway HTTP API v2 TLS 1.2+ + signed `frontend-serve` Lambda fallback with identical strict security headers.
 - **CloudFront TLS:** When `enable_cloudfront = true`, the default CloudFront certificate (`*.cloudfront.net`) ignores `minimum_protocol_version` and allows older TLS versions. To enforce **`TLSv1.2_2021`**, provide both `custom_domain_name` and a pre-existing `acm_certificate_arn`.
 - **Single-Region rule:** Only `ap-south-1` is used for Regional resources. No `us-east-1` provider alias is configured.
 - **No CloudFront ⇄ API Gateway cycle:** API Gateway intentionally omits `cors_configuration`; the `vault-api` Lambda answers CORS preflight (`OPTIONS /{proxy+}`) and sets exact `Access-Control-Allow-Origin` headers using `FRONTEND_URL`.

@@ -3,6 +3,7 @@ import { HttpError } from "./errors.mjs";
 const FILE_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+const SHARE_TOKEN_RE = /^(?:[A-Za-z0-9_-]{16}|[A-Za-z0-9_-]{43})$/;
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 const CONTENT_TYPE_RE = /^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/i;
 
@@ -27,6 +28,13 @@ export function validateFileId(value) {
 export function validateToken(value, errorCode = "bad_request") {
   if (typeof value !== "string" || !TOKEN_RE.test(value)) {
     throw new HttpError(400, errorCode, "Invalid token.");
+  }
+  return value;
+}
+
+export function validateShareToken(value) {
+  if (typeof value !== "string" || !SHARE_TOKEN_RE.test(value)) {
+    throw new HttpError(400, "bad_request", "Invalid share token.");
   }
   return value;
 }

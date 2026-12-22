@@ -102,6 +102,21 @@ describe("frontend-serve (CloudFront-free HTTPS fallback)", () => {
     assert.deepEqual(s3.calls[0].input, { Bucket: FRONTEND_BUCKET, Key: "index.html" });
   });
 
+  it("GET /s serves share.html with no-cache, text/html, and all 7 security headers", async () => {
+    const objects = new Map([["share.html", "<!doctype html><title>Share</title>"]]);
+    const { handler, s3 } = createTestHandler({ objects });
+
+    const res = await handler({ rawPath: "/s" });
+    assert.equal(res.statusCode, 200);
+    assertAllSevenSecurityHeaders(res);
+    assert.equal(res.headers["Content-Type"], "text/html; charset=utf-8");
+    assert.equal(res.headers["Cache-Control"], "no-cache");
+    assert.equal(res.body, "<!doctype html><title>Share</title>");
+    assert.equal(s3.calls.length, 1);
+    assert.equal(s3.calls[0].name, "GetObjectCommand");
+    assert.deepEqual(s3.calls[0].input, { Bucket: FRONTEND_BUCKET, Key: "share.html" });
+  });
+
   it("GET /config.js uses no-cache and GET /js/app.js uses public, max-age=300", async () => {
     const objects = new Map([
       ["config.js", "window.VAULT_CONFIG = Object.freeze({});"],
