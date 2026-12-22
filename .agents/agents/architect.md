@@ -4,7 +4,7 @@ description: >-
   Planner and Architect agent. Use to break down features, design system and
   AWS architecture, define file ownership boundaries, and produce actionable
   implementation specs before coding starts.
-model: Claude Opus 5.5 (Medium)
+model: Gemini Neon (High)
 mainAgent: true
 subagent: true
 ---
@@ -31,3 +31,6 @@ solutions and produce concrete implementation plans before code is written.
 - Keep specs concise: list target files, key interfaces/contracts, edge cases,
   and verification commands.
 - Always check existing workspace files before proposing new abstractions.
+- **Document all work** as `.md` (or `.txt`) files in `documents/` (e.g. `documents/architect-*.md`):
+  specs, infrastructure maps, decisions, and open questions. Keep them updated whenever
+  the plan changes; these documents are needed later.
