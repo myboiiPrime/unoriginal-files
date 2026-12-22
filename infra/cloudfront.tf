@@ -1,4 +1,6 @@
 resource "aws_cloudfront_origin_access_control" "frontend" {
+  count = var.enable_cloudfront ? 1 : 0
+
   name                              = "${var.project_name}-frontend-oac"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
@@ -6,6 +8,8 @@ resource "aws_cloudfront_origin_access_control" "frontend" {
 }
 
 resource "aws_cloudfront_response_headers_policy" "security_headers" {
+  count = var.enable_cloudfront ? 1 : 0
+
   name = "${var.project_name}-security-headers"
 
   security_headers_config {
@@ -59,6 +63,8 @@ check "custom_domain_pair" {
 }
 
 resource "aws_cloudfront_distribution" "this" {
+  count = var.enable_cloudfront ? 1 : 0
+
   enabled             = true
   is_ipv6_enabled     = true
   default_root_object = "index.html"
@@ -69,7 +75,7 @@ resource "aws_cloudfront_distribution" "this" {
   origin {
     domain_name              = aws_s3_bucket.frontend.bucket_regional_domain_name
     origin_id                = "s3-frontend"
-    origin_access_control_id = aws_cloudfront_origin_access_control.frontend.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.frontend[0].id
   }
 
   default_cache_behavior {
@@ -78,7 +84,7 @@ resource "aws_cloudfront_distribution" "this" {
     allowed_methods            = ["GET", "HEAD"]
     cached_methods             = ["GET", "HEAD"]
     cache_policy_id            = "658327ea-f89d-4fab-a63d-7e88639e58f6" # Managed-CachingOptimized
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers[0].id
     compress                   = true
   }
 

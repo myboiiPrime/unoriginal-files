@@ -45,3 +45,13 @@ export function loadGithubConfig(env = process.env) {
     logLevel: env.LOG_LEVEL ?? "info",
   });
 }
+
+export function loadFrontendServeConfig(env = process.env) {
+  return Object.freeze({
+    frontendBucket: requireEnv(env, "FRONTEND_BUCKET"),
+    apiBaseUrl: stripTrailingSlash(requireEnv(env, "API_BASE_URL")),
+    cognitoDomainUrl: stripTrailingSlash(requireEnv(env, "COGNITO_DOMAIN_URL")),
+    vaultBucketHost: stripTrailingSlash(requireEnv(env, "VAULT_BUCKET_HOST")),
+    logLevel: env.LOG_LEVEL ?? "info",
+  });
+}

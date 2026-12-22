@@ -135,7 +135,7 @@ function main() {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
 
-  for (const zipName of ["vault-api.zip", "github-oauth.zip"]) {
+  for (const zipName of ["vault-api.zip", "github-oauth.zip", "frontend-serve.zip"]) {
     const outPath = path.join(distDir, zipName);
     fs.writeFileSync(outPath, zipBuf);
     console.log(`${zipName}: ${zipBuf.length} bytes, ${entries.length} entries, sha256=${sha256}`);

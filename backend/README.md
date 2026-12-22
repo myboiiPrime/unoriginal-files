@@ -6,8 +6,9 @@ Node.js 24 ESM Lambda handlers for the Secure File Vault API (`vault-api`) and G
 
 - `src/vault-api.mjs` — Exports `createVaultHandler(deps)` and lazy `handler` for `/health`, `OPTIONS /{proxy+}`, `/files*`, and `/shares*`.
 - `src/github-oauth.mjs` — Exports `createGithubOAuthHandler(deps)` and lazy `handler` for `/auth/github/start`, `/auth/github/callback`, and `/auth/github/exchange`.
+- `src/frontend-serve.mjs` — Exports `createFrontendServeHandler(deps)` and lazy `handler` serving the exact 13 static frontend assets from the private S3 frontend bucket with strict security headers (used when `enable_cloudfront = false`).
 - `src/lib/` — Shared configuration, AWS client singletons, HTTP/CORS helpers, validation, crypto, DynamoDB repository, structured redacting logger, and error types.
-- `scripts/package.mjs` — Dependency-free deterministic ZIP builder producing `dist/vault-api.zip` and `dist/github-oauth.zip` with forward-slash paths.
+- `scripts/package.mjs` — Dependency-free deterministic ZIP builder producing identical `dist/vault-api.zip`, `dist/github-oauth.zip`, and `dist/frontend-serve.zip` with forward-slash paths.
 
 ## Commands
 

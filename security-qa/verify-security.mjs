@@ -135,27 +135,37 @@ check("A2", "backend/package-lock.json exists, lockfileVersion >= 3, root deps m
   );
 });
 
-check("A4", "Deterministic ZIP packaging, required entries, zero backslashes", () => {
+check("A4", "Deterministic ZIP packaging (all 3 zips), required entries, zero backslashes", () => {
   const pkgScript = path.join(ROOT, "backend", "scripts", "package.mjs");
-  const vaultZip = path.join(ROOT, "backend", "dist", "vault-api.zip");
-  const ghZip = path.join(ROOT, "backend", "dist", "github-oauth.zip");
+  const zipPaths = [
+    path.join(ROOT, "backend", "dist", "vault-api.zip"),
+    path.join(ROOT, "backend", "dist", "github-oauth.zip"),
+    path.join(ROOT, "backend", "dist", "frontend-serve.zip"),
+  ];
 
   // Run 1
   execFileSync(process.execPath, [pkgScript], { cwd: path.join(ROOT, "backend"), stdio: "pipe" });
-  assert(fs.existsSync(vaultZip), "Missing backend/dist/vault-api.zip");
-  assert(fs.existsSync(ghZip), "Missing backend/dist/github-oauth.zip");
-  const hash1Vault = sha256File(vaultZip);
-  const hash1Gh = sha256File(ghZip);
+  const hashes1 = zipPaths.map((p) => {
+    assert(fs.existsSync(p), `Missing ${path.relative(ROOT, p)}`);
+    return sha256File(p);
+  });
 
   // Run 2 (determinism)
   execFileSync(process.execPath, [pkgScript], { cwd: path.join(ROOT, "backend"), stdio: "pipe" });
-  const hash2Vault = sha256File(vaultZip);
-  const hash2Gh = sha256File(ghZip);
+  const hashes2 = zipPaths.map((p) => sha256File(p));
 
-  assert(hash1Vault === hash2Vault, `vault-api.zip is non-deterministic: ${hash1Vault} !== ${hash2Vault}`);
-  assert(hash1Gh === hash2Gh, `github-oauth.zip is non-deterministic: ${hash1Gh} !== ${hash2Gh}`);
+  for (let i = 0; i < zipPaths.length; i++) {
+    assert(
+      hashes1[i] === hashes2[i],
+      `${path.basename(zipPaths[i])} is non-deterministic: ${hashes1[i]} !== ${hashes2[i]}`
+    );
+  }
+  assert(
+    new Set(hashes2).size === 1,
+    `All 3 zips must have identical SHA-256, got: ${hashes2.join(", ")}`
+  );
 
-  for (const zipPath of [vaultZip, ghZip]) {
+  for (const zipPath of zipPaths) {
     const entries = listZipEntries(zipPath);
     const badSlash = entries.filter((e) => e.includes("\\"));
     assert(badSlash.length === 0, `ZIP ${path.basename(zipPath)} contains backslash entries: ${badSlash.slice(0, 5).join(", ")}`);
@@ -164,6 +174,7 @@ check("A4", "Deterministic ZIP packaging, required entries, zero backslashes", (
       "package.json",
       "src/vault-api.mjs",
       "src/github-oauth.mjs",
+      "src/frontend-serve.mjs",
       "node_modules/@aws-sdk/client-s3/package.json",
     ]) {
       assert(entrySet.has(req), `ZIP ${path.basename(zipPath)} missing required entry: ${req}`);
@@ -203,7 +214,7 @@ check("A6", "AWS Signer Enforce code signing config & both Lambdas deploy from s
 const tfFiles = walkFiles("infra", (f) => f.endsWith(".tf"));
 const allTfRaw = tfFiles.map((f) => ({ file: f, content: readText(f), clean: stripHclComments(readText(f)) }));
 
-check("B1", "API Gateway has exact 13 routes: 6 JWT (/files*) and 7 NONE", () => {
+check("B1", "API Gateway has exact 13 API routes (6 JWT /files*, 7 NONE) + 2 conditional static routes (GET /, GET /{proxy+})", () => {
   const apiTf = stripHclComments(readText("infra/apigateway.tf"));
   const expectedJwt = [
     "POST /files/upload-url",
@@ -222,6 +233,7 @@ check("B1", "API Gateway has exact 13 routes: 6 JWT (/files*) and 7 NONE", () =>
     "GET /auth/github/callback",
     "POST /auth/github/exchange",
   ];
+  const expectedConditionalStatic = ["GET /", "GET /{proxy+}"];
   for (const r of expectedJwt) {
     assert(apiTf.includes(`"${r}"`), `Missing JWT route: ${r}`);
     const blockRe = new RegExp(`"${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s*=\\s*\\{[^}]*auth\\s*=\\s*"JWT"[^}]*\\}`, "s");
@@ -232,21 +244,29 @@ check("B1", "API Gateway has exact 13 routes: 6 JWT (/files*) and 7 NONE", () =>
     const blockRe = new RegExp(`"${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s*=\\s*\\{[^}]*auth\\s*=\\s*"NONE"[^}]*\\}`, "s");
     assert(blockRe.test(apiTf), `Route "${r}" must have auth = "NONE"`);
   }
+  for (const r of expectedConditionalStatic) {
+    assert(apiTf.includes(`"${r}"`), `Missing conditional static route: ${r}`);
+    const blockRe = new RegExp(`"${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s*=\\s*\\{[^}]*integration_key\\s*=\\s*"frontend-serve"[^}]*auth\\s*=\\s*"NONE"[^}]*\\}`, "s");
+    assert(blockRe.test(apiTf), `Conditional static route "${r}" must route to frontend-serve with auth = "NONE"`);
+  }
   assert(
     /authorization_type\s*=\s*each\.value\.auth/.test(apiTf) ||
       (/authorization_type\s*=\s*"JWT"/.test(apiTf) && /authorization_type\s*=\s*"NONE"/.test(apiTf)),
     "aws_apigatewayv2_route must wire authorization_type from JWT/NONE"
   );
-  // Ensure exact count matches 13
+  // Ensure exact count matches 15 (13 core API + 2 conditional frontend-serve routes)
   const routeKeyMatches = apiTf.match(/"(GET|POST|DELETE|OPTIONS)\s+\/[^"]*"/g) ?? [];
   const uniqueRoutes = new Set(routeKeyMatches.map((s) => s.slice(1, -1)));
-  assert(uniqueRoutes.size === 13, `Expected exactly 13 routes, found ${uniqueRoutes.size}: ${[...uniqueRoutes].join(", ")}`);
+  assert(uniqueRoutes.size === 15, `Expected exactly 15 routes (13 API + 2 conditional static), found ${uniqueRoutes.size}: ${[...uniqueRoutes].join(", ")}`);
 });
 
-check("B2", "IAM least privilege: 2 distinct roles, zero * action/resource wildcards, no s3:HeadObject, no AWSLambdaBasicExecutionRole", () => {
+check("B2", "IAM least privilege: 3 distinct roles (vault-api, github-oauth, frontend-serve), zero * wildcards, no s3:HeadObject, no AWSLambdaBasicExecutionRole", () => {
   const iamTf = stripHclComments(readText("infra/iam.tf"));
   const roles = iamTf.match(/resource\s+"aws_iam_role"\s+"[^"]+"/g) ?? [];
-  assert(roles.length === 2, `Expected 2 distinct aws_iam_role resources, found ${roles.length}`);
+  assert(roles.length === 3, `Expected 3 distinct aws_iam_role resources (vault_api, github_oauth, frontend_serve), found ${roles.length}`);
+  assert(iamTf.includes('resource "aws_iam_role" "vault_api"'), "Missing vault_api IAM role");
+  assert(iamTf.includes('resource "aws_iam_role" "github_oauth"'), "Missing github_oauth IAM role");
+  assert(iamTf.includes('resource "aws_iam_role" "frontend_serve"'), "Missing frontend_serve IAM role");
   assert(!iamTf.includes("s3:HeadObject"), "s3:HeadObject does not exist in IAM");
   assert(!iamTf.includes("AWSLambdaBasicExecutionRole"), "Must not attach AWSLambdaBasicExecutionRole");
   // Check for "*" as action or bare "*" resource
@@ -356,7 +376,7 @@ check("B8", "Lambdas use nodejs24.x, arm64, exact §2.4 env vars, no AWS_REGION"
 // SECTION D: User-side / Frontend
 // ============================================================================
 
-check("D1", "CloudFront redirect-to-https, custom-cert TLSv1.2_2021, strict security headers & exact CSP", () => {
+check("D1", "CloudFront & frontend-serve Lambda both enforce all 7 security headers & exact CSP", () => {
   const cfTf = stripHclComments(readText("infra/cloudfront.tf"));
   assert(/viewer_protocol_policy\s*=\s*"redirect-to-https"/.test(cfTf), "CloudFront must redirect-to-https");
   assert(/minimum_protocol_version\s*=.*"TLSv1\.2_2021"/.test(cfTf), "Custom cert branch must enforce TLSv1.2_2021");
@@ -365,11 +385,29 @@ check("D1", "CloudFront redirect-to-https, custom-cert TLSv1.2_2021, strict secu
   assert(/frame_option\s*=\s*"DENY"/.test(cfTf), "X-Frame-Options must be DENY");
   assert(/referrer_policy\s*=\s*"no-referrer"/.test(cfTf), "Referrer-Policy must be no-referrer");
   assert(/content_type_options\s*\{[^}]*override\s*=\s*true/s.test(cfTf), "X-Content-Type-Options nosniff must be enabled");
-  assert(/Permissions-Policy/.test(cfTf), "Permissions-Policy custom header missing");
+  assert(/Permissions-Policy/.test(cfTf), "Permissions-Policy custom header missing in cloudfront.tf");
+  assert(/Cross-Origin-Opener-Policy/.test(cfTf), "Cross-Origin-Opener-Policy custom header missing in cloudfront.tf");
 
   const expectedCsp =
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${aws_apigatewayv2_api.this.api_endpoint} ${local.cognito_domain_url} ${local.vault_bucket_host}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests";
   assert(cfTf.includes(expectedCsp), "CloudFront CSP does not exactly match SPEC §4.1");
+
+  // Also verify all 7 security headers + exact CSP in backend/src/frontend-serve.mjs
+  const fsMjs = readText("backend/src/frontend-serve.mjs");
+  for (const headerName of [
+    "Strict-Transport-Security",
+    "Content-Security-Policy",
+    "X-Content-Type-Options",
+    "X-Frame-Options",
+    "Referrer-Policy",
+    "Permissions-Policy",
+    "Cross-Origin-Opener-Policy",
+  ]) {
+    assert(fsMjs.includes(`"${headerName}"`), `Missing security header ${headerName} in backend/src/frontend-serve.mjs`);
+  }
+  const expectedLambdaCsp =
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${config.apiBaseUrl} ${config.cognitoDomainUrl} ${config.vaultBucketHost}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests";
+  assert(fsMjs.includes(expectedLambdaCsp), "frontend-serve.mjs CSP does not match CloudFront CSP");
 });
 
 check("D2", "Static scan of frontend/**/*.html: zero inline scripts/styles/handlers/external URLs", () => {

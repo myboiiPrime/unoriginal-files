@@ -5,6 +5,11 @@ region       = "ap-south-1"
 aws_profile  = "unoriginal-files"
 project_name = "unoriginal-files"
 
+# Frontend delivery mode:
+#   false (default) = API Gateway HTTP API + frontend-serve Lambda (TLS 1.2+ in ap-south-1, no CloudFront required)
+#   true            = CloudFront + OAC (switch on once CloudFront verification is unlocked)
+# enable_cloudfront = false
+
 # Optional: override the Cognito Hosted UI domain prefix
 # cognito_domain_prefix = "unoriginal-files-example"
 

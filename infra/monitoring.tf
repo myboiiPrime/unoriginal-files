@@ -120,3 +120,43 @@ resource "aws_cloudwatch_metric_alarm" "github_oauth_throttles" {
     FunctionName = aws_lambda_function.this["github-oauth"].function_name
   }
 }
+
+resource "aws_cloudwatch_metric_alarm" "frontend_serve_errors" {
+  count = var.enable_cloudfront ? 0 : 1
+
+  alarm_name          = "${var.project_name}-frontend-serve-errors"
+  alarm_description   = "Triggers on any frontend-serve Lambda error in 5 minutes."
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "Errors"
+  namespace           = "AWS/Lambda"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.security_alerts.arn]
+
+  dimensions = {
+    FunctionName = aws_lambda_function.this["frontend-serve"].function_name
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "frontend_serve_throttles" {
+  count = var.enable_cloudfront ? 0 : 1
+
+  alarm_name          = "${var.project_name}-frontend-serve-throttles"
+  alarm_description   = "Triggers on any frontend-serve Lambda throttle in 5 minutes."
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "Throttles"
+  namespace           = "AWS/Lambda"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.security_alerts.arn]
+
+  dimensions = {
+    FunctionName = aws_lambda_function.this["frontend-serve"].function_name
+  }
+}

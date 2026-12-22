@@ -9,8 +9,8 @@ output "api_base_url" {
 }
 
 output "cloudfront_distribution_id" {
-  description = "CloudFront distribution ID for cache invalidations."
-  value       = aws_cloudfront_distribution.this.id
+  description = "CloudFront distribution ID for cache invalidations (empty when enable_cloudfront = false)."
+  value       = var.enable_cloudfront ? one(aws_cloudfront_distribution.this[*].id) : ""
 }
 
 output "user_pool_id" {

@@ -139,3 +139,48 @@ resource "aws_iam_role_policy" "github_oauth" {
   role   = aws_iam_role.github_oauth.id
   policy = data.aws_iam_policy_document.github_oauth.json
 }
+
+# -----------------------------------------------------------------------------
+# frontend-serve Lambda execution role (when enable_cloudfront = false)
+# -----------------------------------------------------------------------------
+resource "aws_iam_role" "frontend_serve" {
+  count = var.enable_cloudfront ? 0 : 1
+
+  name               = "${var.project_name}-frontend-serve-role"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
+}
+
+data "aws_iam_policy_document" "frontend_serve" {
+  count = var.enable_cloudfront ? 0 : 1
+
+  statement {
+    sid    = "CloudWatchLogs"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = [
+      "${aws_cloudwatch_log_group.lambda["frontend-serve"].arn}:*",
+    ]
+  }
+
+  statement {
+    sid    = "ReadFrontendBucket"
+    effect = "Allow"
+    actions = [
+      "s3:GetObject",
+    ]
+    resources = [
+      "${aws_s3_bucket.frontend.arn}/*",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "frontend_serve" {
+  count = var.enable_cloudfront ? 0 : 1
+
+  name   = "${var.project_name}-frontend-serve-policy"
+  role   = aws_iam_role.frontend_serve[0].id
+  policy = data.aws_iam_policy_document.frontend_serve[0].json
+}

@@ -69,3 +69,9 @@ variable "frontend_dir" {
   type        = string
   default     = "../frontend"
 }
+
+variable "enable_cloudfront" {
+  description = "When true, serve the frontend via CloudFront + OAC. When false, serve the frontend directly via API Gateway HTTP API + frontend-serve Lambda in ap-south-1."
+  type        = bool
+  default     = false
+}

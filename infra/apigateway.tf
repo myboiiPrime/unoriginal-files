@@ -21,6 +21,16 @@ resource "aws_apigatewayv2_integration" "github_oauth" {
   payload_format_version = "2.0"
 }
 
+resource "aws_apigatewayv2_integration" "frontend_serve" {
+  count = var.enable_cloudfront ? 0 : 1
+
+  api_id                 = aws_apigatewayv2_api.this.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = aws_lambda_function.this["frontend-serve"].invoke_arn
+  integration_method     = "POST"
+  payload_format_version = "2.0"
+}
+
 resource "aws_apigatewayv2_authorizer" "cognito" {
   api_id           = aws_apigatewayv2_api.this.id
   authorizer_type  = "JWT"
@@ -37,60 +47,82 @@ resource "aws_apigatewayv2_authorizer" "cognito" {
 }
 
 locals {
-  api_routes = {
-    "GET /health" = {
-      integration_key = "vault-api"
-      auth            = "NONE"
+  integration_ids = merge(
+    {
+      "vault-api"    = aws_apigatewayv2_integration.vault_api.id
+      "github-oauth" = aws_apigatewayv2_integration.github_oauth.id
+    },
+    var.enable_cloudfront ? {} : {
+      "frontend-serve" = one(aws_apigatewayv2_integration.frontend_serve[*].id)
     }
-    "OPTIONS /{proxy+}" = {
-      integration_key = "vault-api"
-      auth            = "NONE"
+  )
+
+  api_routes = merge(
+    {
+      "GET /health" = {
+        integration_key = "vault-api"
+        auth            = "NONE"
+      }
+      "OPTIONS /{proxy+}" = {
+        integration_key = "vault-api"
+        auth            = "NONE"
+      }
+      "POST /files/upload-url" = {
+        integration_key = "vault-api"
+        auth            = "JWT"
+      }
+      "POST /files/{fileId}/complete" = {
+        integration_key = "vault-api"
+        auth            = "JWT"
+      }
+      "GET /files" = {
+        integration_key = "vault-api"
+        auth            = "JWT"
+      }
+      "GET /files/{fileId}/download-url" = {
+        integration_key = "vault-api"
+        auth            = "JWT"
+      }
+      "DELETE /files/{fileId}" = {
+        integration_key = "vault-api"
+        auth            = "JWT"
+      }
+      "POST /files/{fileId}/share" = {
+        integration_key = "vault-api"
+        auth            = "JWT"
+      }
+      "GET /shares/{shareToken}" = {
+        integration_key = "vault-api"
+        auth            = "NONE"
+      }
+      "POST /shares/{shareToken}/download" = {
+        integration_key = "vault-api"
+        auth            = "NONE"
+      }
+      "GET /auth/github/start" = {
+        integration_key = "github-oauth"
+        auth            = "NONE"
+      }
+      "GET /auth/github/callback" = {
+        integration_key = "github-oauth"
+        auth            = "NONE"
+      }
+      "POST /auth/github/exchange" = {
+        integration_key = "github-oauth"
+        auth            = "NONE"
+      }
+    },
+    var.enable_cloudfront ? {} : {
+      "GET /" = {
+        integration_key = "frontend-serve"
+        auth            = "NONE"
+      }
+      "GET /{proxy+}" = {
+        integration_key = "frontend-serve"
+        auth            = "NONE"
+      }
     }
-    "POST /files/upload-url" = {
-      integration_key = "vault-api"
-      auth            = "JWT"
-    }
-    "POST /files/{fileId}/complete" = {
-      integration_key = "vault-api"
-      auth            = "JWT"
-    }
-    "GET /files" = {
-      integration_key = "vault-api"
-      auth            = "JWT"
-    }
-    "GET /files/{fileId}/download-url" = {
-      integration_key = "vault-api"
-      auth            = "JWT"
-    }
-    "DELETE /files/{fileId}" = {
-      integration_key = "vault-api"
-      auth            = "JWT"
-    }
-    "POST /files/{fileId}/share" = {
-      integration_key = "vault-api"
-      auth            = "JWT"
-    }
-    "GET /shares/{shareToken}" = {
-      integration_key = "vault-api"
-      auth            = "NONE"
-    }
-    "POST /shares/{shareToken}/download" = {
-      integration_key = "vault-api"
-      auth            = "NONE"
-    }
-    "GET /auth/github/start" = {
-      integration_key = "github-oauth"
-      auth            = "NONE"
-    }
-    "GET /auth/github/callback" = {
-      integration_key = "github-oauth"
-      auth            = "NONE"
-    }
-    "POST /auth/github/exchange" = {
-      integration_key = "github-oauth"
-      auth            = "NONE"
-    }
-  }
+  )
 }
 
 resource "aws_apigatewayv2_route" "this" {
@@ -100,7 +132,7 @@ resource "aws_apigatewayv2_route" "this" {
   route_key          = each.key
   authorization_type = each.value.auth
   authorizer_id      = each.value.auth == "JWT" ? aws_apigatewayv2_authorizer.cognito.id : null
-  target             = "integrations/${each.value.integration_key == "vault-api" ? aws_apigatewayv2_integration.vault_api.id : aws_apigatewayv2_integration.github_oauth.id}"
+  target             = "integrations/${local.integration_ids[each.value.integration_key]}"
 }
 
 resource "aws_cloudwatch_log_group" "apigw" {

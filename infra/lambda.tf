@@ -19,39 +19,56 @@ resource "aws_lambda_code_signing_config" "this" {
 }
 
 locals {
-  lambda_functions = {
-    "vault-api" = {
-      function_name = "${var.project_name}-vault-api"
-      handler       = "src/vault-api.handler"
-      role_arn      = aws_iam_role.vault_api.arn
-      timeout       = 10
-      env = {
-        TABLE_NAME          = aws_dynamodb_table.vault.name
-        VAULT_BUCKET        = aws_s3_bucket.vault.bucket
-        FRONTEND_URL        = local.frontend_url
-        PRESIGN_TTL_SECONDS = "60"
-        MAX_UPLOAD_BYTES    = tostring(local.max_upload_bytes)
-        FILE_TTL_DAYS       = "7"
-        LOG_LEVEL           = "info"
+  lambda_functions = merge(
+    {
+      "vault-api" = {
+        function_name = "${var.project_name}-vault-api"
+        handler       = "src/vault-api.handler"
+        role_arn      = aws_iam_role.vault_api.arn
+        timeout       = 10
+        env = {
+          TABLE_NAME          = aws_dynamodb_table.vault.name
+          VAULT_BUCKET        = aws_s3_bucket.vault.bucket
+          FRONTEND_URL        = local.frontend_url
+          PRESIGN_TTL_SECONDS = "60"
+          MAX_UPLOAD_BYTES    = tostring(local.max_upload_bytes)
+          FILE_TTL_DAYS       = "7"
+          LOG_LEVEL           = "info"
+        }
+      }
+      "github-oauth" = {
+        function_name = "${var.project_name}-github-oauth"
+        handler       = "src/github-oauth.handler"
+        role_arn      = aws_iam_role.github_oauth.arn
+        timeout       = 15
+        env = {
+          TABLE_NAME                 = aws_dynamodb_table.vault.name
+          FRONTEND_URL               = local.frontend_url
+          API_BASE_URL               = aws_apigatewayv2_api.this.api_endpoint
+          USER_POOL_ID               = aws_cognito_user_pool.this.id
+          GITHUB_BROKER_CLIENT_ID    = aws_cognito_user_pool_client.github_broker.id
+          GITHUB_CLIENT_ID_PARAM     = aws_ssm_parameter.github_client_id.name
+          GITHUB_CLIENT_SECRET_PARAM = aws_ssm_parameter.github_client_secret.name
+          LOG_LEVEL                  = "info"
+        }
+      }
+    },
+    var.enable_cloudfront ? {} : {
+      "frontend-serve" = {
+        function_name = "${var.project_name}-frontend-serve"
+        handler       = "src/frontend-serve.handler"
+        role_arn      = one(aws_iam_role.frontend_serve[*].arn)
+        timeout       = 10
+        env = {
+          FRONTEND_BUCKET    = aws_s3_bucket.frontend.bucket
+          API_BASE_URL       = aws_apigatewayv2_api.this.api_endpoint
+          COGNITO_DOMAIN_URL = local.cognito_domain_url
+          VAULT_BUCKET_HOST  = local.vault_bucket_host
+          LOG_LEVEL          = "info"
+        }
       }
     }
-    "github-oauth" = {
-      function_name = "${var.project_name}-github-oauth"
-      handler       = "src/github-oauth.handler"
-      role_arn      = aws_iam_role.github_oauth.arn
-      timeout       = 15
-      env = {
-        TABLE_NAME                 = aws_dynamodb_table.vault.name
-        FRONTEND_URL               = local.frontend_url
-        API_BASE_URL               = aws_apigatewayv2_api.this.api_endpoint
-        USER_POOL_ID               = aws_cognito_user_pool.this.id
-        GITHUB_BROKER_CLIENT_ID    = aws_cognito_user_pool_client.github_broker.id
-        GITHUB_CLIENT_ID_PARAM     = aws_ssm_parameter.github_client_id.name
-        GITHUB_CLIENT_SECRET_PARAM = aws_ssm_parameter.github_client_secret.name
-        LOG_LEVEL                  = "info"
-      }
-    }
-  }
+  )
 }
 
 resource "aws_s3_object" "lambda_unsigned" {
