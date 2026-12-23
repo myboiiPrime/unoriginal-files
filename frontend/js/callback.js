@@ -4,8 +4,9 @@ import {
   exchangeGithubCode,
   loadPkce
 } from "./auth.js";
-import { show } from "./dom.js";
+import { hide, initThemeToggle, show } from "./dom.js";
 
+const spinnerEl = document.getElementById("callback-spinner");
 const titleEl = document.getElementById("callback-title");
 const messageEl = document.getElementById("callback-message");
 const actionsEl = document.getElementById("callback-actions");
@@ -19,6 +20,7 @@ const GITHUB_ERROR_MESSAGES = Object.freeze({
 });
 
 function showError(message) {
+  hide(spinnerEl);
   titleEl.textContent = "Sign in failed";
   messageEl.textContent = message;
   messageEl.className = "status-text status-text-error";
@@ -26,6 +28,8 @@ function showError(message) {
 }
 
 async function handleCallback() {
+  initThemeToggle();
+
   const queryParams = new URLSearchParams(window.location.search);
   const hashParams = new URLSearchParams(window.location.hash.slice(1));
 

@@ -11,17 +11,32 @@
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/">
-        <img class="brand-icon" src="/favicon.svg" alt="" width="28" height="28">
-        <span>Secure File Vault</span>
-      </a>
+      <div class="brand-group">
+        <a class="brand" href="/">
+          <img class="brand-icon" src="/favicon.svg" alt="" width="28" height="28">
+          <span>Secure File Vault</span>
+        </a>
+        <span class="security-pill">AES-256 · 60s Links</span>
+      </div>
+      <div class="header-controls">
+        <button type="button" class="btn btn-ghost btn-sm" id="theme-toggle-btn" aria-pressed="false">Light mode</button>
+      </div>
     </div>
   </header>
 
   <main class="container main-content">
     <section class="card share-card">
-      <h1>Shared file</h1>
-      <p class="muted" id="share-loading" role="status" aria-live="polite">Loading file details...</p>
+      <div class="auth-hero">
+        <div class="auth-icon-wrap" aria-hidden="true">
+          <svg class="auth-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/>
+            <path d="m7 10 5 5 5-5"/>
+            <path d="M5 19h14"/>
+          </svg>
+        </div>
+        <h1>Shared file</h1>
+        <p class="muted" id="share-loading" role="status" aria-live="polite">Loading encrypted file details...</p>
+      </div>
 
       <div id="share-error" class="banner banner-error" role="alert" hidden></div>
 
@@ -29,7 +44,10 @@
         <dl class="meta-list">
           <div class="meta-row">
             <dt>File name</dt>
-            <dd id="meta-file-name"></dd>
+            <dd class="meta-file-value">
+              <span id="meta-file-badge" class="file-badge badge-file">FILE</span>
+              <span id="meta-file-name"></span>
+            </dd>
           </div>
           <div class="meta-row">
             <dt>Type</dt>
@@ -41,11 +59,14 @@
           </div>
           <div class="meta-row">
             <dt>Expires</dt>
-            <dd id="meta-expires"></dd>
+            <dd class="meta-expiry-value">
+              <span id="meta-expiry-relative" class="expiry-pill"></span>
+              <span id="meta-expires" class="muted"></span>
+            </dd>
           </div>
           <div class="meta-row">
             <dt>Downloads remaining</dt>
-            <dd id="meta-remaining"></dd>
+            <dd><span id="meta-remaining" class="remaining-pill"></span></dd>
           </div>
         </dl>
         <div class="share-download-actions">

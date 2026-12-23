@@ -11,17 +11,28 @@
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/">
-        <img class="brand-icon" src="/favicon.svg" alt="" width="28" height="28">
-        <span>Secure File Vault</span>
-      </a>
+      <div class="brand-group">
+        <a class="brand" href="/">
+          <img class="brand-icon" src="/favicon.svg" alt="" width="28" height="28">
+          <span>Secure File Vault</span>
+        </a>
+        <span class="security-pill">AES-256 · 60s Links</span>
+      </div>
+      <div class="header-controls">
+        <button type="button" class="btn btn-ghost btn-sm" id="theme-toggle-btn" aria-pressed="false">Light mode</button>
+      </div>
     </div>
   </header>
 
   <main class="container main-content">
     <section class="card auth-card">
-      <h1 id="callback-title">Completing sign in</h1>
-      <p class="muted" id="callback-message" role="status" aria-live="polite">Please wait while we verify your session...</p>
+      <div class="auth-hero">
+        <div id="callback-spinner" class="spinner-wrap" aria-hidden="true">
+          <div class="spinner"></div>
+        </div>
+        <h1 id="callback-title">Completing sign in</h1>
+        <p class="muted" id="callback-message" role="status" aria-live="polite">Please wait while we verify your session...</p>
+      </div>
       <div class="auth-actions" id="callback-actions" hidden>
         <a class="btn btn-primary" href="/">Return to sign in</a>
       </div>

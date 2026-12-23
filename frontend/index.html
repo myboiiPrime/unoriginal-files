@@ -11,13 +11,19 @@
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/">
-        <img class="brand-icon" src="/favicon.svg" alt="" width="28" height="28">
-        <span>Secure File Vault</span>
-      </a>
-      <div class="header-actions" id="user-bar" hidden>
-        <span class="user-email" id="user-email"></span>
-        <button type="button" class="btn btn-secondary btn-sm" id="logout-btn">Sign out</button>
+      <div class="brand-group">
+        <a class="brand" href="/">
+          <img class="brand-icon" src="/favicon.svg" alt="" width="28" height="28">
+          <span>Secure File Vault</span>
+        </a>
+        <span class="security-pill">AES-256 · 60s Links</span>
+      </div>
+      <div class="header-controls">
+        <button type="button" class="btn btn-ghost btn-sm" id="theme-toggle-btn" aria-pressed="false">Light mode</button>
+        <div class="header-actions" id="user-bar" hidden>
+          <span class="user-email-pill" id="user-email"></span>
+          <button type="button" class="btn btn-secondary btn-sm" id="logout-btn">Sign out</button>
+        </div>
       </div>
     </div>
   </header>
@@ -26,39 +32,121 @@
     <div id="status-banner" class="banner" role="status" aria-live="polite" hidden></div>
 
     <section id="login-view" class="card auth-card" hidden>
-      <h1>Sign in to your vault</h1>
-      <p class="muted">Upload, manage, and share private files with short-lived encrypted links.</p>
+      <div class="auth-hero">
+        <div class="auth-icon-wrap" aria-hidden="true">
+          <svg class="auth-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            <circle cx="12" cy="16" r="1.2"/>
+          </svg>
+        </div>
+        <h1>Sign in to your vault</h1>
+        <p class="muted">Upload, manage, and share private files with short-lived encrypted links.</p>
+      </div>
       <div class="auth-actions">
-        <button type="button" class="btn btn-primary" id="login-cognito-btn">Sign in with Email</button>
-        <button type="button" class="btn btn-secondary" id="login-google-btn" hidden>Continue with Google</button>
-        <button type="button" class="btn btn-secondary" id="login-github-btn" hidden>Continue with GitHub</button>
+        <button type="button" class="btn btn-primary" id="login-cognito-btn">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <path d="m3 7 9 6 9-6"/>
+          </svg>
+          <span>Sign in with Email</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="login-google-btn" hidden>
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 12h9"/>
+            <path d="M12 12V3"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="login-github-btn" hidden>
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 19c-4 1.5-4-2-6-2.5"/>
+            <path d="M15 22v-3.5a3.5 3.5 0 0 0-1-2.6c3.2-.4 6.5-1.6 6.5-7a5.4 5.4 0 0 0-1.5-3.8 5 5 0 0 0-.1-3.7s-1.2-.4-3.9 1.5a13.4 13.4 0 0 0-7 0C5.3 1 4.1 1.4 4.1 1.4a5 5 0 0 0-.1 3.7 5.4 5.4 0 0 0-1.5 3.8c0 5.4 3.3 6.6 6.5 7a3.5 3.5 0 0 0-1 2.6V22"/>
+          </svg>
+          <span>Continue with GitHub</span>
+        </button>
+      </div>
+      <div class="trust-strip" aria-label="Security highlights">
+        <span class="trust-item"><span class="trust-dot" aria-hidden="true"></span>Encrypted S3 storage</span>
+        <span class="trust-item"><span class="trust-dot" aria-hidden="true"></span>60s presigned links</span>
+        <span class="trust-item"><span class="trust-dot" aria-hidden="true"></span>Session-only auth</span>
       </div>
     </section>
 
-    <section id="vault-view" hidden>
+    <section id="vault-view" class="vault-stack" hidden>
+      <div class="stats-grid" aria-label="Vault overview">
+        <div class="stat-card">
+          <span class="stat-label">Stored files</span>
+          <span class="stat-value" id="stat-file-count">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Storage used</span>
+          <span class="stat-value" id="stat-total-size">0 B</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Next expiry</span>
+          <span class="stat-value" id="stat-next-expiry">—</span>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <div>
-            <h1>Upload a file</h1>
-            <p class="muted" id="upload-limit-note">Maximum file size: 100 MB</p>
+            <h1>Upload files</h1>
+            <p class="muted" id="upload-limit-note">Maximum file size: 100 MB per file</p>
           </div>
         </div>
-        <form id="upload-form" class="upload-form" novalidate>
-          <div class="field-group">
-            <label for="file-input">Choose file</label>
-            <input type="file" id="file-input" name="file" required>
+        <div id="dropzone" class="dropzone">
+          <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 16V4"/>
+            <path d="m7 9 5-5 5 5"/>
+            <path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/>
+          </svg>
+          <p class="dropzone-title">Drag and drop files here</p>
+          <p class="dropzone-subtitle">Uploads go straight to private encrypted S3 storage</p>
+          <label for="file-input" class="btn btn-primary btn-sm dropzone-label" id="browse-files-btn">Choose files</label>
+          <input type="file" id="file-input" class="sr-only" name="file" multiple>
+        </div>
+
+        <div id="upload-progress-wrap" class="upload-progress-wrap" hidden>
+          <div class="upload-progress-meta">
+            <span id="upload-progress-label">Preparing upload...</span>
+            <span id="upload-progress-percent">0%</span>
           </div>
-          <button type="submit" class="btn btn-primary" id="upload-btn">Upload</button>
-        </form>
+          <progress id="upload-progress" class="upload-progress" max="100" value="0"></progress>
+        </div>
         <p class="status-text" id="upload-status" role="status" aria-live="polite"></p>
       </div>
 
       <div class="card">
-        <div class="card-header">
+        <div class="files-toolbar">
           <h2>Your files</h2>
-          <button type="button" class="btn btn-secondary btn-sm" id="refresh-btn">Refresh</button>
+          <div class="toolbar-controls">
+            <label for="file-search" class="sr-only">Search files</label>
+            <input type="search" id="file-search" placeholder="Search files...">
+            <label for="file-sort" class="sr-only">Sort files</label>
+            <select id="file-sort">
+              <option value="newest">Sort: Newest</option>
+              <option value="name">Sort: Name</option>
+              <option value="size">Sort: Size</option>
+              <option value="expiry">Sort: Expiring soon</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="refresh-btn">Refresh</button>
+          </div>
         </div>
-        <p class="muted" id="files-empty" hidden>No active files yet. Upload a file to get started.</p>
+
+        <div id="files-empty" class="empty-state" hidden>
+          <p class="empty-state-title">Your vault is empty</p>
+          <p class="muted">Drop a file above to encrypt and store it safely.</p>
+        </div>
+
+        <div id="files-no-matches" class="empty-state" hidden>
+          <p class="empty-state-title">No matching files</p>
+          <p class="muted">Try a different search term.</p>
+          <button type="button" class="btn btn-secondary btn-sm" id="clear-search-btn">Clear search</button>
+        </div>
+
         <div class="table-wrap" id="files-table-wrap" hidden>
           <table class="files-table">
             <thead>
@@ -73,47 +161,63 @@
           </table>
         </div>
       </div>
-
-      <section class="card" id="share-panel" aria-labelledby="share-panel-title" hidden>
-        <div class="card-header">
-          <div>
-            <h2 id="share-panel-title">Create share link</h2>
-            <p class="muted" id="share-file-name"></p>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="share-close-btn">Close</button>
-        </div>
-        <form id="share-form" class="share-form">
-          <div class="field-group">
-            <label for="share-hours">Expires in</label>
-            <select id="share-hours" name="expiresInHours">
-              <option value="1">1 hour</option>
-              <option value="24" selected>24 hours</option>
-              <option value="72">72 hours</option>
-              <option value="168">7 days</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="share-max-downloads">Max downloads</label>
-            <select id="share-max-downloads" name="maxDownloads">
-              <option value="1">1 download</option>
-              <option value="5" selected>5 downloads</option>
-              <option value="10">10 downloads</option>
-            </select>
-          </div>
-          <button type="submit" class="btn btn-primary" id="share-submit-btn">Generate link</button>
-        </form>
-        <div class="share-result" id="share-result" hidden>
-          <label for="share-url-output">Share URL</label>
-          <div class="copy-row">
-            <input type="text" id="share-url-output" readonly>
-            <button type="button" class="btn btn-secondary" id="share-copy-btn">Copy</button>
-          </div>
-          <p class="muted" id="share-result-meta"></p>
-        </div>
-        <p class="status-text" id="share-status" role="status" aria-live="polite"></p>
-      </section>
     </section>
   </main>
+
+  <dialog id="share-dialog" class="modal" aria-labelledby="share-dialog-title">
+    <div class="modal-header">
+      <div>
+        <h2 id="share-dialog-title">Create share link</h2>
+        <p class="muted modal-subtitle" id="share-file-name"></p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="share-close-btn" aria-label="Close share dialog">Close</button>
+    </div>
+    <form id="share-form" class="share-form">
+      <div class="field-group">
+        <label for="share-hours">Expires in</label>
+        <select id="share-hours" name="expiresInHours">
+          <option value="1">1 hour</option>
+          <option value="24" selected>24 hours</option>
+          <option value="72">72 hours</option>
+          <option value="168">7 days</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="share-max-downloads">Max downloads</label>
+        <select id="share-max-downloads" name="maxDownloads">
+          <option value="1">1 download</option>
+          <option value="5" selected>5 downloads</option>
+          <option value="10">10 downloads</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" id="share-submit-btn">Generate short link</button>
+    </form>
+    <div class="share-result" id="share-result" hidden>
+      <label for="share-url-output">Share URL</label>
+      <div class="copy-row">
+        <input type="text" id="share-url-output" readonly>
+        <button type="button" class="btn btn-secondary" id="share-copy-btn">Copy</button>
+      </div>
+      <p class="muted" id="share-result-meta"></p>
+    </div>
+    <p class="status-text" id="share-status" role="status" aria-live="polite"></p>
+  </dialog>
+
+  <dialog id="delete-dialog" class="modal" aria-labelledby="delete-dialog-title">
+    <div class="modal-header">
+      <h2 id="delete-dialog-title">Delete file permanently?</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="delete-close-btn" aria-label="Close delete dialog">Close</button>
+    </div>
+    <p class="delete-warning">
+      This will permanently remove <span id="delete-file-name" class="delete-file-name"></span> and immediately revoke all active share links.
+    </p>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" id="delete-cancel-btn">Cancel</button>
+      <button type="button" class="btn btn-danger-solid" id="delete-confirm-btn">Delete permanently</button>
+    </div>
+  </dialog>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script src="/config.js"></script>
   <script type="module" src="/js/app.js"></script>

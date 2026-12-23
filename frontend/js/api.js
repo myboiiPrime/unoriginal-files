@@ -98,24 +98,47 @@ export async function apiRequest(path, options = {}) {
   return response.json();
 }
 
-export async function uploadToPresignedUrl(uploadUrl, requiredHeaders, file) {
-  // Send ONLY the required headers from upload-url; never send Authorization to S3.
-  const headers = {};
-  if (requiredHeaders && typeof requiredHeaders === "object") {
-    for (const [key, value] of Object.entries(requiredHeaders)) {
-      if (key.toLowerCase() !== "authorization" && value !== undefined && value !== null) {
-        headers[key] = String(value);
+export async function uploadToPresignedUrl(uploadUrl, requiredHeaders, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", uploadUrl, true);
+
+    if (requiredHeaders && typeof requiredHeaders === "object") {
+      for (const [key, value] of Object.entries(requiredHeaders)) {
+        if (key.toLowerCase() !== "authorization" && value !== undefined && value !== null) {
+          xhr.setRequestHeader(key, String(value));
+        }
       }
     }
-  }
 
-  const response = await fetch(uploadUrl, {
-    method: "PUT",
-    headers,
-    body: file
+    if (typeof onProgress === "function") {
+      xhr.upload.addEventListener("progress", (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+          onProgress(percent, event.loaded, event.total);
+        }
+      });
+    }
+
+    xhr.addEventListener("load", () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (typeof onProgress === "function") {
+          onProgress(100, file.size, file.size);
+        }
+        resolve();
+      } else {
+        reject(new ApiError(xhr.status, "upload_failed", `Upload to storage failed (${xhr.status}).`));
+      }
+    });
+
+    xhr.addEventListener("error", () => {
+      reject(new ApiError(0, "upload_failed", "Network error during upload."));
+    });
+
+    xhr.addEventListener("abort", () => {
+      reject(new ApiError(0, "upload_failed", "Upload was cancelled."));
+    });
+
+    xhr.send(file);
   });
-
-  if (!response.ok) {
-    throw new ApiError(response.status, "upload_failed", `Upload to storage failed (${response.status}).`);
-  }
 }

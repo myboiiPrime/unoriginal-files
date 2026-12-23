@@ -1,12 +1,22 @@
 import { ApiError, publicApiRequest } from "./api.js";
-import { formatBytes, formatDate, hide, show } from "./dom.js";
+import {
+  formatBytes,
+  formatDate,
+  formatRelativeExpiry,
+  getFileCategory,
+  hide,
+  initThemeToggle,
+  show
+} from "./dom.js";
 
 const loadingEl = document.getElementById("share-loading");
 const errorEl = document.getElementById("share-error");
 const detailsEl = document.getElementById("share-details");
+const metaFileBadge = document.getElementById("meta-file-badge");
 const metaFileName = document.getElementById("meta-file-name");
 const metaContentType = document.getElementById("meta-content-type");
 const metaSize = document.getElementById("meta-size");
+const metaExpiryRelative = document.getElementById("meta-expiry-relative");
 const metaExpires = document.getElementById("meta-expires");
 const metaRemaining = document.getElementById("meta-remaining");
 const downloadBtn = document.getElementById("download-btn");
@@ -52,7 +62,7 @@ function getFriendlyShareError(error) {
 async function handleDownload(token) {
   downloadBtn.disabled = true;
   downloadStatus.className = "status-text";
-  downloadStatus.textContent = "Preparing your download...";
+  downloadStatus.textContent = "Preparing your encrypted download...";
 
   try {
     const data = await publicApiRequest(`/shares/${encodeURIComponent(token)}/download`, {
@@ -77,6 +87,8 @@ async function handleDownload(token) {
 }
 
 async function init() {
+  initThemeToggle();
+
   // Keep hash intact so users can reload the page; never send the token anywhere except the API path.
   const token = extractShareToken(window.location.hash);
 
@@ -87,10 +99,17 @@ async function init() {
 
   try {
     const data = await publicApiRequest(`/shares/${encodeURIComponent(token)}`);
+    const category = getFileCategory(data.fileName, data.contentType);
+    metaFileBadge.className = `file-badge ${category.badgeClass}`;
+    metaFileBadge.textContent = category.label;
     metaFileName.textContent = data.fileName;
     metaContentType.textContent = data.contentType;
     metaSize.textContent = formatBytes(data.size);
-    metaExpires.textContent = formatDate(data.expiresAt);
+
+    const relExpiry = formatRelativeExpiry(data.expiresAt);
+    metaExpiryRelative.className = relExpiry.isSoon ? "expiry-pill expiry-soon" : "expiry-pill";
+    metaExpiryRelative.textContent = relExpiry.label;
+    metaExpires.textContent = `(${formatDate(data.expiresAt)})`;
     metaRemaining.textContent = String(data.downloadsRemaining);
 
     hide(loadingEl);
