@@ -4,3 +4,4 @@ infra/.terraform/
 !*.tfvars.example
 backend/dist/
 backend/node_modules/
+documents/
