@@ -5,3 +5,5 @@ infra/.terraform/
 backend/dist/
 backend/node_modules/
 documents/
+.agents/
+AGENTS.md
